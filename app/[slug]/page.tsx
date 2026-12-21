@@ -1,3 +1,4 @@
+import { LessonExamples } from "@/components/lesson-examples";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -48,10 +49,11 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
       </header>
       <TrainerApp key={topic.slug} initialTenseIds={topic.tenseIds} initialMode={topic.mode} practiceId={topic.practiceId} compact />
       <section className="topic-section glass section" aria-labelledby="short-rule">
-        <h2 id="short-rule">Правило перед следующей попыткой</h2>
+        <h2 id="short-rule">Правило и примеры</h2>
         {topic.rules.map((rule) => <div key={rule.heading}><h3>{rule.heading}</h3><p>{rule.text}</p></div>)}
-        <div className="rule-table-wrap"><table className="rule-table"><caption>Примеры с переводом</caption><thead><tr><th>Ситуация</th><th>Пример</th><th>Перевод</th></tr></thead><tbody>{topic.examples.map(([label, en, ru]) => <tr key={label}><td>{label}</td><td lang="en">{en}</td><td>{ru}</td></tr>)}</tbody></table></div>
+        <div className="rule-table-wrap" role="region" aria-label="Примеры с переводом" tabIndex={0}><table className="rule-table"><caption>Примеры с переводом</caption><thead><tr><th>Ситуация</th><th>Пример</th><th>Перевод</th></tr></thead><tbody>{topic.examples.map(([label, en, ru]) => <tr key={label}><td>{label}</td><td lang="en">{en}</td><td>{ru}</td></tr>)}</tbody></table></div>
       </section>
+      <LessonExamples topic={topic} />
       <section className="section"><div className="topic-section glass"><h2>Частые ошибки</h2><ul>{topic.mistakes.map((mistake) => <li key={mistake}>{mistake}</li>)}</ul><p>После разбора попробуй новую короткую сессию. Цель — применить правило к новому примеру.</p></div></section>
       <section className="section"><div className="topic-section glass"><h2>Вопросы по теме</h2>{topic.faq.map((item) => <details className="faq-item" key={item.question}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div></section>
       <section className="section"><div className="topic-section glass"><h2>Что потренировать дальше</h2><p className="muted" style={{margin: "1rem 0"}}>Выбери соседнюю тему или сравни два времени в одной сессии.</p><TopicLinks slugs={topic.related} /></div></section>

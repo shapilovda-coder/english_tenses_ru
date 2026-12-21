@@ -1,12 +1,24 @@
 import Link from "next/link";
 
+const lessons = [
+  ["present-simple", "Present Simple"],
+  ["present-continuous", "Present Continuous"],
+  ["past-simple", "Past Simple"],
+  ["to-be", "To be"],
+  ["present-simple-vs-present-continuous", "Simple или Continuous"],
+  ["past-simple-vs-present-perfect", "Past Simple или Present Perfect"],
+] as const;
+
 export function SiteNav() {
-  return <nav className="topic-breadcrumbs" aria-label="Учебные темы">
-    <Link href="/">Таблица 12 времён</Link>
-    <Link href="/present-simple/">Present Simple</Link>
-    <Link href="/present-continuous/">Present Continuous</Link>
-    <Link href="/past-simple/">Past Simple</Link>
-    <Link href="/present-simple-vs-present-continuous/">Сравнение времён</Link>
-    <Link href="/to-be/">To be</Link>
-  </nav>;
+  const links = lessons.map(([slug, name]) => <Link key={slug} href={`/${slug}/`}>{name}</Link>);
+  return (
+    <nav className="lesson-nav" aria-label="Учебные темы">
+      <Link href="/#tenses" className="table-link">Таблица 12 времён</Link>
+      <div className="all-lessons">{links}</div>
+      <details>
+        <summary>Упражнения</summary>
+        <div>{links}</div>
+      </details>
+    </nav>
+  );
 }

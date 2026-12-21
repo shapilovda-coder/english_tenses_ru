@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <main className="shell section">
       <nav className="topic-breadcrumbs"><Link href="/">← К таблице и тренажёру</Link></nav>
       <div className="glass" style={{ borderRadius: "var(--radius-xl)", padding: "1.4rem" }}>
-        <span className="eyebrow">Privacy</span>
+        <span className="eyebrow">Данные и настройки</span>
         <h1 style={{ fontSize: "clamp(2rem, 4vw, 4rem)", marginTop: "0.8rem" }}>Политика конфиденциальности</h1>
         <div style={{ display: "grid", gap: "1rem", marginTop: "1rem" }} className="muted">
           <p>
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
             браузера, локальный прогресс тоже будет удалён.
           </p>
           <h2>Необязательная статистика</h2>
-          <p>После нажатия «Разрешить статистику» сайт загружает Яндекс.Метрику (счётчик 114096471).
+          <p>После нажатия «Разрешить» или «Разрешить статистику» сайт загружает Яндекс.Метрику (счётчик 114096471).
             Сервис получает технические данные о посещениях: адрес страницы, источник перехода, сведения
             о браузере и устройстве, а также события начала, отправки ответа и завершения тренировки.
             Могут использоваться cookies и идентификаторы браузера. Текст введённых ответов и локальная история тренировок в события не передаются.</p>

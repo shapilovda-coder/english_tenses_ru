@@ -78,3 +78,65 @@ test("question banks have valid unique answers, IDs and word-order tokens", () =
     if (q.words) assert.deepEqual(q.words.map(normalizeAnswer).sort(), normalizeAnswer(q.answer).split(" ").sort(), q.id);
   }
 });
+
+test("an empty selection never starts a different lesson", () => {
+  const empty = { ...selection, selectedTenseIds: [] };
+  assert.deepEqual(buildQuestionSet(empty, defaultProgress), []);
+  assert.equal(buildQuestionSet({ ...empty, mode: "tobe_warmup" }, defaultProgress).length, 12);
+  assert.deepEqual(buildQuestionSet({ ...empty, mode: "weak_spots" }, defaultProgress), []);
+  assert.equal(applySessionResult(defaultProgress, empty, []), defaultProgress);
+});
+
+test("mistakes from the to be warm-up can be reviewed and cleared", () => {
+  const { hasMistakes } = load("lib/trainer.ts");
+  const mode = { ...selection, mode: "weak_spots" };
+  const question = toBeWarmupQuestions[0];
+  const incorrect = applySessionResult(defaultProgress, selection, [{ question, correct: false }]);
+  assert.ok(hasMistakes(incorrect));
+  const review = buildQuestionSet(mode, incorrect);
+  assert.ok(review.length > 0);
+  assert.ok(review.every((q) => q.tenseId === question.tenseId && q.pattern === question.pattern));
+  const fixed = applySessionResult(incorrect, mode, [{ question, correct: true }]);
+  assert.ok(!hasMistakes(fixed));
+  assert.deepEqual(buildQuestionSet(mode, fixed), []);
+});
+
+test("analytics identifies the chosen practice without sending answers", () => {
+  const { trainingTopic } = load("lib/trainer.ts");
+  assert.equal(trainingTopic({ ...selection, selectedTenseIds: ["past_perfect", "future_simple"] }), "past_perfect,future_simple");
+  assert.equal(trainingTopic({ ...selection, practiceId: "past-simple-vs-present-perfect" }), "past-simple-vs-present-perfect");
+  assert.equal(trainingTopic({ ...selection, mode: "tobe_warmup" }), "to-be");
+  assert.equal(trainingTopic({ ...selection, mode: "weak_spots" }), "weak_spots");
+});
+
+test("all lesson routes return their own questions in quick and extended practice", () => {
+  const { topics } = load("content/topics.ts");
+  for (const topic of topics) {
+    for (const mode of ["quick", "standard"]) {
+      const current = { mode: topic.mode ?? mode, selectedTenseIds: topic.tenseIds, includeWarmup: false, practiceId: topic.practiceId };
+      const bank = buildQuestionSet(current, defaultProgress);
+      assert.equal(bank.length, current.mode === "quick" ? 6 : 12, topic.slug);
+      assert.equal(new Set(bank.map(q => q.id)).size, bank.length);
+      const expected = topic.mode === "tobe_warmup" ? ["tobe_warmup"] : topic.tenseIds;
+      assert.deepEqual(new Set(bank.map(q => q.tenseId)), new Set(expected), topic.slug);
+    }
+  }
+});
+
+test("malformed history is skipped without losing valid results or theme", () => {
+  const { readProgress } = load("lib/storage.ts");
+  const old = applySessionResult(defaultProgress, selection, [{ question: toBeWarmupQuestions[0], correct: true }]);
+  const data = { ...old, theme: "dark", lastPracticedTenseIds: null,
+    recentSessions: [null, {}, ...old.recentSessions], tenseStats: { ...old.tenseStats, broken: null } };
+  try {
+    global.window = { localStorage: { getItem: () => JSON.stringify(data) } };
+    const saved = readProgress();
+    assert.deepEqual(saved.recentSessions, old.recentSessions);
+    assert.deepEqual(saved.tenseStats, old.tenseStats);
+    assert.equal(saved.totalCorrect, 1);
+    assert.equal(saved.theme, "dark");
+    assert.deepEqual(saved.lastPracticedTenseIds, []);
+    global.window.localStorage.getItem = () => { throw Error("unavailable"); };
+    assert.deepEqual(readProgress(), defaultProgress);
+  } finally { delete global.window; }
+});
