@@ -4,7 +4,6 @@ import { comparisonPractice } from "@/content/practice";
 import type {
   ExerciseQuestion,
   ExerciseTemplate,
-  FillBlankTemplate,
   SessionResult,
   StoredProgress,
   TenseDefinition,
@@ -50,18 +49,14 @@ function templateToQuestion(tense: TenseDefinition, template: ExerciseTemplate, 
     clue: template.clue,
     pattern: template.pattern,
     example: tense.examples[seed % tense.examples.length],
-    choices:
-      template.kind === "multiple_choice" || template.kind === "tense_choice"
-        ? template.choices
-        : undefined,
-    words: template.kind === "word_order" ? shuffle(template.words) : undefined,
+    choices: "choices" in template ? template.choices : undefined,
+    words: template.kind === "word_order" ? template.words : template.kind === "transform" ? template.tiles : undefined,
     source: template.kind === "transform" ? template.source : undefined,
-    incorrect: template.kind === "error_correction" ? template.incorrect : undefined,
+    ...(template.kind === "error_correction" ? {
+      incorrect: template.incorrect, fragments: template.fragments, errorIndex: template.errorIndex,
+    } : {}),
     answer: template.answer,
-    acceptedAnswers:
-      template.kind === "fill_blank"
-        ? [template.answer, ...((template as FillBlankTemplate).acceptedAnswers ?? [])]
-        : undefined,
+    acceptedAnswers: template.kind === "fill_blank" ? template.acceptedAnswers : undefined,
   };
 }
 
@@ -124,6 +119,15 @@ export function buildQuestionSet(selection: TrainerSelection, progress: StoredPr
       const question = group.pop();
       if (question && chosen.length < limit - warmup.length) chosen.push(question);
     }
+  }
+  // Keep the selected tenses represented and offer a hands-on task even in short sessions.
+  for (const kind of ["tiles", "spot"] as const) {
+    const matches = (q: ExerciseQuestion) => kind === "tiles" ? !!q.words : !!q.fragments;
+    if (chosen.some(matches)) continue;
+    const candidate = shuffle(pool.filter(matches))[0];
+    if (!candidate) continue;
+    const index = chosen.findIndex((q) => q.tenseId === candidate.tenseId && q.choices);
+    if (index >= 0) chosen[index] = candidate;
   }
   return [...warmup, ...shuffle(chosen)];
 }
@@ -199,11 +203,17 @@ export function applySessionResult(
       if (tenseProgress.mistakes[question.pattern]) {
         tenseProgress.mistakes[question.pattern] = Math.max(0, tenseProgress.mistakes[question.pattern] - 1);
       }
-    } else {
-      tenseProgress.mistakes[question.pattern] = (tenseProgress.mistakes[question.pattern] ?? 0) + 1;
-      weakPatterns.add(question.pattern);
     }
   });
+
+  // A later success on another question can clear an older mistake, but
+  // should not erase a question missed in this same round.
+  for (const { question, correct } of answers) {
+    if (correct) continue;
+    const { mistakes } = next.tenseStats[question.tenseId];
+    mistakes[question.pattern] = (mistakes[question.pattern] ?? 0) + 1;
+    weakPatterns.add(question.pattern);
+  }
 
   const selectedTenseIds = [...new Set(answers.map(({question}) => question.tenseId))].filter((id) => id !== "tobe_warmup");
   next.lastPracticedTenseIds = selectedTenseIds;

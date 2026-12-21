@@ -1,6 +1,5 @@
 import { TopicLinks } from "@/components/topic-links";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteNav } from "@/components/site-nav";
 import { TrainerApp } from "@/components/trainer-app";
 
 const faqSchema = {
@@ -12,15 +11,15 @@ const faqSchema = {
       name: "Можно ли тренировать сразу несколько английских времён?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Да. В тренажере можно выбрать до четырех времен и пройти смешанную тренировку в одной сессии.",
+        text: "Да. Отметь в таблице до четырёх времён и нажми «Начать тренировку».",
       },
     },
     {
       "@type": "Question",
-      name: "Подходит ли тренажер для школьников?",
+      name: "Нужно ли печатать ответы?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Да. Интерфейс рассчитан на школьников 10–14 лет: крупная таблица, короткие подсказки и понятные режимы тренировки.",
+        text: "Нет. Выбирай готовую форму, находи ошибку или собирай предложение из слов. Нажми на слово ещё раз, чтобы убрать его из фразы.",
       },
     },
     {
@@ -28,7 +27,7 @@ const faqSchema = {
       name: "Есть ли таблица всех 12 времён?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Да. На главной странице есть наглядная таблица всех 12 английских времен с формулами, примерами и сигнальными словами.",
+        text: "Да. На телефоне переключай Past, Present и Future. Нажми на название времени, чтобы увидеть формулы, слова-подсказки и примеры с переводом.",
       },
     },
   ],
@@ -69,11 +68,10 @@ export default function HomePage() {
       />
       <main>
         <div className="shell">
-          <SiteNav />
           <TrainerApp>
             <section aria-labelledby="topics" className="section">
               <h2 id="topics">Упражнения по темам</h2>
-              <p className="muted" style={{ margin: ".6rem 0 1rem" }}>Выбери урок, чтобы посмотреть правило, решить задания и разобрать ошибки.</p>
+              <p className="muted" style={{ margin: ".6rem 0 1rem" }}>Выбери урок с правилом и примерами или сразу переходи к тренировке.</p>
               <TopicLinks />
             </section>
           </TrainerApp>
