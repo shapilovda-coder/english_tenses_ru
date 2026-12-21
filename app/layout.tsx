@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Source_Serif_4 } from "next/font/google";
+import { Manrope } from "next/font/google";
 
 import "./globals.css";
+import { SiteNav } from "@/components/site-nav";
+import { ProgressProvider } from "@/components/progress";
 import { Analytics } from "@/components/analytics";
 
 const manrope = Manrope({
@@ -9,15 +11,10 @@ const manrope = Manrope({
   variable: "--font-sans",
 });
 
-const sourceSerif = Source_Serif_4({
-  subsets: ["latin", "cyrillic"],
-  variable: "--font-serif",
-});
-
 const siteUrl = "https://xn--80aaebgia2ajkigjfdvu4a.xn--p1ai";
 const title = "Английские времена: таблица и тренажёр онлайн | Tense Trainer";
 const description =
-  "Тренажер английских времен для школьников и начинающих: 12 времен в одной таблице, упражнения, смешанные тренировки и понятные подсказки.";
+  "Сравните 12 английских времён в одной таблице с формулами и примерами. Выбирайте ответы, находите ошибки и собирайте фразы из слов без клавиатуры.";
 
 export const metadata: Metadata = {
   verification: { yandex: "95ee14007660b878" },
@@ -62,7 +59,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#143a52",
+  themeColor: "#6045db",
 };
 
 export default function RootLayout({
@@ -72,8 +69,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ru" suppressHydrationWarning>
-      <body className={`${manrope.variable} ${sourceSerif.variable}`}>
-        {children}
+      <body className={manrope.variable}>
+        <ProgressProvider>
+          <SiteNav />
+          {children}
+        </ProgressProvider>
         <Analytics />
       </body>
     </html>

@@ -48,6 +48,7 @@ export interface WordOrderTemplate extends BaseTemplate {
 
 export interface FillBlankTemplate extends BaseTemplate {
   kind: "fill_blank";
+  choices: string[];
   answer: string;
   acceptedAnswers?: string[];
 }
@@ -60,12 +61,15 @@ export interface TenseChoiceTemplate extends BaseTemplate {
 
 export interface ErrorCorrectionTemplate extends BaseTemplate {
   kind: "error_correction";
+  fragments: string[];
+  errorIndex: number;
   incorrect: string;
   answer: string;
 }
 
 export interface TransformTemplate extends BaseTemplate {
   kind: "transform";
+  tiles: string[];
   source: string;
   answer: string;
   target: TransformTarget;
@@ -104,6 +108,8 @@ export interface ExerciseQuestion {
   pattern: string;
   example: TenseExample;
   words?: string[];
+  fragments?: string[];
+  errorIndex?: number;
   choices?: string[];
   source?: string;
   incorrect?: string;

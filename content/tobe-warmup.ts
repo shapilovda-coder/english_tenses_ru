@@ -35,7 +35,7 @@ export const toBeWarmupQuestions: ExerciseQuestion[] = [
     pattern: "she + is",
     example: { en: "She is not tired.", ru: "Она не устала." },
     answer: "is",
-    acceptedAnswers: ["is"],
+    choices: ["is", "am", "are"],
   },
   {
     id: "tobe-4",
@@ -47,7 +47,7 @@ export const toBeWarmupQuestions: ExerciseQuestion[] = [
     pattern: "we + were",
     example: { en: "We were happy yesterday.", ru: "Мы были рады вчера." },
     answer: "were",
-    acceptedAnswers: ["were"],
+    choices: ["were", "was", "are"],
   },
 ];
 

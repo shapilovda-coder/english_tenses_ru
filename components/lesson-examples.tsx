@@ -1,3 +1,4 @@
+import { SelfCheck } from "@/components/self-check";
 import { comparisonPractice } from "@/content/practice";
 import { tenseMap } from "@/content/tenses";
 import { toBeWarmupQuestions } from "@/content/tobe-warmup";
@@ -20,17 +21,11 @@ export function LessonExamples({ topic }: { topic: Topic }) {
     <section className="section" aria-labelledby="sample-title">
       <div className="topic-section glass">
         <h2 id="sample-title">Три задания для самопроверки</h2>
-        <p>Подставь подходящий вариант и открой объяснение. Эти задания не влияют на результат тренировки.</p>
+        <p>Нажми на ответ, чтобы проверить себя. Эти задания не влияют на результат тренировки.</p>
         <ol className="sample-list">
           {samples.map((sample) => (
             <li key={sample.prompt}>
-              <strong lang="en">{sample.prompt}</strong>
-              <p lang="en">{sample.choices?.slice().sort().join(" / ")}</p>
-              <details>
-                <summary>Проверить себя</summary>
-                <p lang="en">{sample.prompt.replace("___", sample.answer)}</p>
-                <p>{sample.clue}</p>
-              </details>
+              <SelfCheck prompt={sample.prompt} choices={[...(sample.choices ?? [])].sort()} answer={sample.answer} clue={sample.clue}/>
             </li>
           ))}
         </ol>

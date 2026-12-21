@@ -48,6 +48,19 @@ test("weak spots repeat the error skill rather than unrelated questions from tha
   assert.equal(progress.tenseStats[question.tenseId].mistakes[question.pattern], 1);
 });
 
+test("a correct answer on the same pattern does not erase this round's mistake", () => {
+  const mode = { ...selection, selectedTenseIds: ["future_perfect_continuous"], includeWarmup: false };
+  const questions = buildQuestionSet(mode, defaultProgress);
+  const first = questions.find(a => questions.some(b => a.id !== b.id && a.pattern === b.pattern));
+  const second = questions.find(q => q.pattern === first.pattern && q.id !== first.id);
+  const result = applySessionResult(defaultProgress, mode, [
+    { question: first, correct: false }, { question: second, correct: true }
+  ]);
+  assert.equal(result.tenseStats[first.tenseId].mistakes[first.pattern], 1);
+  const fixed = applySessionResult(result, mode, [{ question: first, correct: true }]);
+  assert.equal(fixed.tenseStats[first.tenseId].mistakes[first.pattern], 0);
+});
+
 test("comparison practice stays within its topic and includes both target tenses", () => {
   for (const [practiceId, pool] of Object.entries(comparisonPractice)) {
     const ids = [...new Set(pool.map((q) => q.tenseId))];
@@ -139,4 +152,65 @@ test("malformed history is skipped without losing valid results or theme", () =>
     global.window.localStorage.getItem = () => { throw Error("unavailable"); };
     assert.deepEqual(readProgress(), defaultProgress);
   } finally { delete global.window; }
+});
+
+test("every question has a complete response mechanism without text entry", () => {
+  const {prepareExercise, solution} = load("lib/exercises.ts");
+  const bank = [...tenses.flatMap(t => t.exerciseTemplates.map(row => ({...row, words: row.tiles ?? row.words}))),
+    ...toBeWarmupQuestions, ...Object.values(comparisonPractice).flat()];
+  assert.equal(bank.length, 208);
+  const counts = {choice:0,spot:0,tiles:0};
+  for (const q of bank) {
+    const e = prepareExercise(q);
+    counts[e.type]++;
+    assert.ok(e.options.length >= 3, q.id);
+    assert.ok(e.options.every(x=>x.trim()), q.id);
+    assert.ok(!solution(q).includes("___"));
+    if(e.type==="tiles") {
+      assert.equal(isCorrectAnswer(q,e.options.join(" ")),false,q.id);
+      assert.equal(isCorrectAnswer(q,q.words.join(" ")),true,q.id);
+    } else if (e.type==="spot") {
+      assert.equal(normalizeAnswer(e.options.join(" ")),normalizeAnswer(q.incorrect));
+      const wrong=e.options[e.errorIndex];
+      assert.ok(wrong && !(" "+normalizeAnswer(q.answer)+" ").includes(" "+normalizeAnswer(wrong)+" "),q.id);
+    } else {
+      assert.equal(e.options.filter(x=>isCorrectAnswer(q,x)).length,1,q.id);
+    }
+  }
+  assert.deepEqual(counts, {choice:172,spot:12,tiles:24});
+});
+
+test("all twelve tenses work in each sentence form, even when revisiting mistakes",()=>{
+  const {forms,comparison,formula} = load("content/matrix.ts");
+  const {prepareExercise}=load("lib/exercises.ts");
+  const seen=new Set();
+  for(const tense of tenses) {
+    for(const {id} of forms){
+      const label=comparison(tense.id,id);
+      assert.ok(label.includes("work") && !seen.has(label));
+      assert.equal(label.includes(" not "),id==="negative");
+      assert.equal(label.endsWith("?"),id==="question");
+      assert.ok(formula(tense.id,tense.formulas,id));
+      seen.add(label);
+    }
+    const selected={...selection,includeWarmup:false,selectedTenseIds:[tense.id]};
+    const session=buildQuestionSet(selected,defaultProgress);
+    assert.equal(session.length,6);
+    assert.deepEqual(new Set(session.map(q=>prepareExercise(q).type)),new Set(["tiles","spot","choice"]));
+    const failed=applySessionResult(defaultProgress,selected,session.map(question=>({question,correct:false})));
+    const repeat=buildQuestionSet({...selected,mode:"weak_spots"},failed);
+    assert.ok(repeat.length);
+    assert.ok(repeat.every(q=>q.tenseId===tense.id && prepareExercise(q).options.length));
+  }
+  assert.equal(seen.size,36);
+});
+
+test("the three sample questions on each lesson have selectable answers",()=>{
+  const {topics}=load("content/topics.ts");
+  for (const topic of topics) {
+    const bank=topic.mode==="tobe_warmup"?toBeWarmupQuestions:
+      comparisonPractice[topic.practiceId] ?? tenses.filter(t=>topic.tenseIds.includes(t.id)).flatMap(t=>t.exerciseTemplates);
+    const valid=bank.filter(q=>q.prompt.includes("___")&&q.choices?.includes(q.answer));
+    assert.ok(valid.length>=3,topic.slug);
+  }
 });
