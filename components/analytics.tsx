@@ -42,10 +42,15 @@ export function Analytics() {
     }
   }, [consent, pathname]);
 
+  return null;
+}
+
+export function AnalyticsChoice() {
+  const consent = useSyncExternalStore(subscribe, getConsent, () => "unset");
   if (consent !== "unset") return null;
   return <aside className="consent-banner" aria-label="Настройки статистики">
-    <p>Можно разрешить Яндекс.Метрику, чтобы помочь улучшить тренажёр. Прогресс сохраняется и без неё. <Link href="/privacy/">О данных</Link></p>
-    <div><button type="button" className="button button-outline" onClick={() => setConsent("denied")}>Только тренажёр</button><button type="button" className="button button-secondary" onClick={() => setConsent("granted")}>Разрешить статистику</button></div>
+    <p>Разрешить Яндекс.Метрику для статистики посещений? Тренажёр работает и без неё. <Link href="/privacy/">О данных</Link></p>
+    <div><button type="button" className="button button-outline" onClick={() => setConsent("denied")}>Без статистики</button><button type="button" className="button button-secondary" onClick={() => setConsent("granted")}>Разрешить</button></div>
   </aside>;
 }
 

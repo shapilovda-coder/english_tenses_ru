@@ -16,10 +16,10 @@ export function SiteFooter() {
           </div>
 
           <div className={styles.links}>
-            <Link href="/">Таблица всех времён</Link>
+            <Link href="/#tenses">Таблица всех времён</Link>
             <Link href="/present-simple-vs-present-continuous/">Сравнение времён</Link>
-            <Link href="/privacy">Политика конфиденциальности</Link>
-            <Link href="/contacts">Контакты</Link>
+            <Link href="/privacy/">Политика конфиденциальности</Link>
+            <Link href="/contacts/">Контакты</Link>
             <a href="tel:+79055529581">+7 (905) 552-95-81</a>
           </div>
         </div>

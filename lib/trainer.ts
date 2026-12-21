@@ -65,37 +65,55 @@ function templateToQuestion(tense: TenseDefinition, template: ExerciseTemplate, 
   };
 }
 
-function getWeakPatterns(progress: StoredProgress, tenseIds: string[]) {
-  return tenseIds
-    .flatMap((tenseId) => {
-      const mistakes = progress.tenseStats[tenseId]?.mistakes ?? {};
-      return Object.entries(mistakes).map(([pattern, count]) => ({
-        tenseId,
-        pattern,
-        count,
-      }));
-    })
-    .sort((left, right) => right.count - left.count)
-    .slice(0, 6);
+function makeBank() {
+  return tenses.flatMap((tense) =>
+    tense.exerciseTemplates.map((template, index) => templateToQuestion(tense, template, index))
+  );
+}
+
+export function hasMistakes(progress: StoredProgress) {
+  return Object.values(progress.tenseStats).some((stat) =>
+    Object.values(stat.mistakes).some((count) => count > 0)
+  );
+}
+
+function reviewQuestions(progress: StoredProgress, limit: number) {
+  const pools = new Map<string, ExerciseQuestion[]>();
+  const bank = [...makeBank(), ...toBeWarmupQuestions, ...Object.values(comparisonPractice).flat()];
+  for (const q of bank) {
+    if (!(progress.tenseStats[q.tenseId]?.mistakes[q.pattern] > 0)) continue;
+    const key = JSON.stringify([q.tenseId, q.pattern]);
+    const pool = pools.get(key) ?? [];
+    pool.push(q);
+    pools.set(key, pool);
+  }
+  const score = (q: ExerciseQuestion) => progress.tenseStats[q.tenseId].mistakes[q.pattern];
+  const groups = [...pools.values()].map(shuffle).sort((a, b) => score(b[0]) - score(a[0]));
+  const questions: ExerciseQuestion[] = [];
+  while (questions.length < limit && groups.some((group) => group.length)) {
+    for (const group of groups) {
+      const q = group.pop();
+      if (q && questions.length < limit) questions.push(q);
+    }
+  }
+  return questions;
+}
+
+export function trainingTopic(selection: TrainerSelection) {
+  if (selection.mode === "tobe_warmup") return "to-be";
+  if (selection.mode === "weak_spots") return "weak_spots";
+  return selection.practiceId ?? clampSelectedTenses(selection.selectedTenseIds).join(",");
 }
 
 export function buildQuestionSet(selection: TrainerSelection, progress: StoredProgress) {
   if (selection.mode === "tobe_warmup") return shuffle(toBeWarmupQuestions).slice(0, 12);
 
-  const selected = clampSelectedTenses(selection.selectedTenseIds);
-  const active = selected.length ? selected : ["present_simple", "past_simple"];
-  const limit = selection.mode === "quick" ? 6 : selection.mode === "standard" ? 12 : selection.mode === "weak_spots" ? 8 : 10;
-  const allQuestions = tenses.flatMap((tense) => tense.exerciseTemplates.map((template, index) => templateToQuestion(tense, template, index)));
+  if (selection.mode === "weak_spots") return reviewQuestions(progress, 8);
+  const active = clampSelectedTenses(selection.selectedTenseIds);
+  if (!active.length) return [];
+  const limit = selection.mode === "quick" ? 6 : selection.mode === "standard" ? 12 : 10;
   const topicPool = comparisonPractice[selection.practiceId ?? ""];
-  let pool = topicPool ?? allQuestions.filter((q) => active.includes(q.tenseId));
-
-  if (selection.mode === "weak_spots") {
-    const weak = getWeakPatterns(progress, tenses.map((tense) => tense.id)).filter((item) => item.count > 0);
-    const matches = [...allQuestions, ...Object.values(comparisonPractice).flat()].filter((q) =>
-      weak.some((item) => item.tenseId === q.tenseId && item.pattern === q.pattern));
-    if (matches.length) pool = matches;
-    return shuffle(pool).slice(0, limit);
-  }
+  const pool = topicPool ?? makeBank().filter((q) => active.includes(q.tenseId));
 
   const warmup = selection.includeWarmup && !topicPool ? shuffle(toBeWarmupQuestions).slice(0, 2) : [];
   // Round-robin avoids dropping a selected tense from a short mixed session.
@@ -162,6 +180,7 @@ export function applySessionResult(
   selection: TrainerSelection,
   answers: CompletedAnswer[]
 ) {
+  if (!answers.length) return progress;
   const next: StoredProgress = structuredClone(progress);
   updateStreak(next);
 
